@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import Image from 'next/image';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -12,7 +13,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText, PlayCircle, Play, Timer, CirclePause, BrainCircuit } from 'lucide-react';
+import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText, PlayCircle, Play, Timer, CirclePause, BrainCircuit, Search } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
@@ -28,10 +29,37 @@ const chatSchema = z.object({
   message: z.string().min(1, { message: 'Message cannot be empty.' }),
 });
 
+const searchSchema = z.object({
+  query: z.string().min(1, { message: 'Please enter a search query.' }),
+});
+
 type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
 };
+
+// Mock search results
+const mockSearchResults = [
+  {
+    id: 'dQw4w9WgXcQ',
+    title: 'Rick Astley - Never Gonna Give You Up (Official Music Video)',
+    thumbnail: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+  },
+  {
+    id: '3JZ_D3ELwOQ',
+    title: 'Luis Fonsi - Despacito ft. Daddy Yankee',
+    thumbnail: 'https://i.ytimg.com/vi/3JZ_D3ELwOQ/hqdefault.jpg',
+    url: 'https://www.youtube.com/watch?v=3JZ_D3ELwOQ'
+  },
+  {
+    id: 'kffacxfA7G4',
+    title: 'Ed Sheeran - Shape of You (Official Music Video)',
+    thumbnail: 'https://i.ytimg.com/vi/kffacxfA7G4/hqdefault.jpg',
+    url: 'https://www.youtube.com/watch?v=kffacxfA7G4'
+  }
+];
+
 
 const timeToSeconds = (time: string): number => {
   if (!time) return 0;
@@ -53,6 +81,8 @@ const timeToSeconds = (time: string): number => {
 
 export function YouTubeSummarizerForm() {
   const [summaryResult, setSummaryResult] = useState<SummarizeYouTubeVideoOutput | null>(null);
+  const [currentVideoUrl, setCurrentVideoUrl] = useState<string>('');
+  const [showSearchResults, setShowSearchResults] = useState(false);
   const [editedSummary, setEditedSummary] = useState<string>("");
   const [isEditingSummary, setIsEditingSummary] = useState(false);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
@@ -73,6 +103,11 @@ export function YouTubeSummarizerForm() {
     defaultValues: { url: '' },
   });
 
+  const searchForm = useForm<z.infer<typeof searchSchema>>({
+    resolver: zodResolver(searchSchema),
+    defaultValues: { query: '' },
+  });
+
   const chatForm = useForm<z.infer<typeof chatSchema>>({
     resolver: zodResolver(chatSchema),
     defaultValues: { message: '' },
@@ -84,13 +119,13 @@ export function YouTubeSummarizerForm() {
     }
   }, [chatHistory]);
 
-  const handleSummarize = async (values: z.infer<typeof formSchema>) => {
+  const handleSummarize = async (url: string) => {
     setIsLoadingSummary(true);
     setSummaryResult(null);
     setChatHistory([]);
     setIsEditingSummary(false);
     try {
-      const result = await summarizeYouTubeVideo({ youtubeVideoLink: values.url });
+      const result = await summarizeYouTubeVideo({ youtubeVideoLink: url });
       setSummaryResult(result);
       setEditedSummary(result.summary);
       setChatHistory([
@@ -134,6 +169,20 @@ export function YouTubeSummarizerForm() {
     } finally {
       setIsChatting(false);
     }
+  };
+
+  const handleSearch = (values: z.infer<typeof searchSchema>) => {
+    console.log('Searching for:', values.query);
+    // In a real app, you would make an API call here.
+    // For now, we just show the mock results.
+    setShowSearchResults(true);
+  };
+
+  const handleVideoSelect = (url: string) => {
+    setCurrentVideoUrl(url);
+    setShowSearchResults(false);
+    // Automatically trigger summarization
+    handleSummarize(url);
   };
 
   const downloadSummary = () => {
@@ -219,36 +268,47 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
             <Sparkles className="h-6 w-6 text-primary" />
             AI Video Summarizer
           </CardTitle>
-          <CardDescription>Paste a YouTube URL below to generate a summary and start a conversation with our AI assistant.</CardDescription>
+          <CardDescription>Search for a YouTube video or paste a URL to generate a summary and start a conversation with our AI assistant.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSummarize)} className="flex w-full items-start gap-2">
+          <Form {...searchForm}>
+            <form onSubmit={searchForm.handleSubmit(handleSearch)} className="flex w-full items-start gap-2">
               <FormField
-                control={form.control}
-                name="url"
+                control={searchForm.control}
+                name="query"
                 render={({ field }) => (
                   <FormItem className="flex-1">
                     <FormControl>
-                      <Input placeholder="https://www.youtube.com/watch?v=..." {...field} />
+                      <Input placeholder="Search for a song or video on YouTube..." {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               <Button type="submit" disabled={isLoadingSummary}>
-                {isLoadingSummary ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Summarizing...
-                  </>
-                ) : (
-                  'Summarize'
-                )}
+                <Search className="mr-2 h-4 w-4" />
+                Search
               </Button>
             </form>
           </Form>
         </CardContent>
+        {showSearchResults && (
+          <CardContent>
+            <h3 className="mb-2 font-semibold">Search Results (Sample)</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {mockSearchResults.map(video => (
+                <button key={video.id} onClick={() => handleVideoSelect(video.url)} className="text-left rounded-lg overflow-hidden border hover:border-primary transition-all">
+                  <div className="relative aspect-video">
+                    <Image src={video.thumbnail} alt={video.title} layout="fill" objectFit="cover" />
+                  </div>
+                  <div className="p-2">
+                    <p className="text-sm font-medium truncate">{video.title}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        )}
       </Card>
 
       {isLoadingSummary && (
@@ -258,13 +318,13 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
         </div>
       )}
 
-      {summaryResult && (
+      {currentVideoUrl && !isLoadingSummary && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-8">
           <div className="flex flex-col gap-4">
             <div className='aspect-video rounded-lg overflow-hidden border'>
               <ReactPlayer
                 ref={playerRef}
-                url={form.getValues('url')}
+                url={currentVideoUrl}
                 width="100%"
                 height="100%"
                 controls
@@ -274,197 +334,201 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
                 onProgress={handleProgress}
               />
             </div>
-            <Card className="flex flex-col">
-              <CardHeader>
-                <CardTitle className="font-headline">AI Chat</CardTitle>
-                <CardDescription>Ask questions about the video content.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1">
-                <ScrollArea className="h-64 rounded-md border p-4" ref={chatContainerRef}>
-                  <div className="space-y-4">
-                    {chatHistory.map((msg, index) => (
-                      <div key={index} className={`flex items-start gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
-                        {msg.role === 'assistant' && <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>}
-                        <div className={`rounded-lg p-3 text-sm ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                          <p>{msg.content}</p>
+            {summaryResult && (
+              <Card className="flex flex-col">
+                <CardHeader>
+                  <CardTitle className="font-headline">AI Chat</CardTitle>
+                  <CardDescription>Ask questions about the video content.</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1">
+                  <ScrollArea className="h-64 rounded-md border p-4" ref={chatContainerRef}>
+                    <div className="space-y-4">
+                      {chatHistory.map((msg, index) => (
+                        <div key={index} className={`flex items-start gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                          {msg.role === 'assistant' && <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>}
+                          <div className={`rounded-lg p-3 text-sm ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                            <p>{msg.content}</p>
+                          </div>
+                          {msg.role === 'user' && <Avatar className="h-8 w-8"><AvatarFallback><User className="h-5 w-5"/></AvatarFallback></Avatar>}
                         </div>
-                        {msg.role === 'user' && <Avatar className="h-8 w-8"><AvatarFallback><User className="h-5 w-5"/></AvatarFallback></Avatar>}
-                      </div>
-                    ))}
-                     {isChatting && (
-                      <div className="flex items-start gap-3">
-                        <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>
-                        <div className="rounded-lg p-3 text-sm bg-muted flex items-center">
-                          <Loader2 className="h-4 w-4 animate-spin" />
+                      ))}
+                      {isChatting && (
+                        <div className="flex items-start gap-3">
+                          <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>
+                          <div className="rounded-lg p-3 text-sm bg-muted flex items-center">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                </ScrollArea>
-              </CardContent>
-              <CardFooter>
-                <Form {...chatForm}>
-                  <form onSubmit={chatForm.handleSubmit(handleChatSubmit)} className="flex w-full items-center gap-2">
-                    <FormField
-                      control={chatForm.control}
-                      name="message"
-                      render={({ field }) => (
-                        <FormItem className="flex-1">
-                          <FormControl>
-                            <Input placeholder="Ask a question..." {...field} disabled={isChatting} />
-                          </FormControl>
-                        </FormItem>
                       )}
-                    />
-                    <Button type="submit" size="icon" disabled={isChatting}>
-                      <CornerDownLeft className="h-4 w-4" />
-                    </Button>
-                  </form>
-                </Form>
-              </CardFooter>
-            </Card>
+                    </div>
+                  </ScrollArea>
+                </CardContent>
+                <CardFooter>
+                  <Form {...chatForm}>
+                    <form onSubmit={chatForm.handleSubmit(handleChatSubmit)} className="flex w-full items-center gap-2">
+                      <FormField
+                        control={chatForm.control}
+                        name="message"
+                        render={({ field }) => (
+                          <FormItem className="flex-1">
+                            <FormControl>
+                              <Input placeholder="Ask a question..." {...field} disabled={isChatting} />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <Button type="submit" size="icon" disabled={isChatting}>
+                        <CornerDownLeft className="h-4 w-4" />
+                      </Button>
+                    </form>
+                  </Form>
+                </CardFooter>
+              </Card>
+            )}
           </div>
-          <Card className="flex flex-col">
-            <Tabs defaultValue="summary" className="w-full h-full flex flex-col">
-              <CardHeader className='flex flex-row items-center justify-between pb-2'>
-                <TabsList className="grid w-full grid-cols-4">
-                  <TabsTrigger value="summary">
-                    <FileText className="mr-2 h-4 w-4" /> Summary
-                  </TabsTrigger>
-                  <TabsTrigger value="topics">
-                    <ListTree className="mr-2 h-4 w-4" /> Key Topics
-                  </TabsTrigger>
-                  <TabsTrigger value="faq">
-                    <HelpCircle className="mr-2 h-4 w-4" /> FAQs
-                  </TabsTrigger>
-                  <TabsTrigger value="quiz">
-                    <BrainCircuit className="mr-2 h-4 w-4" /> Quiz
-                  </TabsTrigger>
-                </TabsList>
-                <div className="flex items-center gap-1 ml-2">
-                  <TooltipProvider>
-                  {isEditingSummary ? (
-                    <>
+          {summaryResult && (
+            <Card className="flex flex-col">
+              <Tabs defaultValue="summary" className="w-full h-full flex flex-col">
+                <CardHeader className='flex flex-row items-center justify-between pb-2'>
+                  <TabsList className="grid w-full grid-cols-4">
+                    <TabsTrigger value="summary">
+                      <FileText className="mr-2 h-4 w-4" /> Summary
+                    </TabsTrigger>
+                    <TabsTrigger value="topics">
+                      <ListTree className="mr-2 h-4 w-4" /> Key Topics
+                    </TabsTrigger>
+                    <TabsTrigger value="faq">
+                      <HelpCircle className="mr-2 h-4 w-4" /> FAQs
+                    </TabsTrigger>
+                    <TabsTrigger value="quiz">
+                      <BrainCircuit className="mr-2 h-4 w-4" /> Quiz
+                    </TabsTrigger>
+                  </TabsList>
+                  <div className="flex items-center gap-1 ml-2">
+                    <TooltipProvider>
+                    {isEditingSummary ? (
+                      <>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="icon" onClick={handleSaveEdit}>
+                                <Save className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Save Changes</p>
+                            </TooltipContent>
+                          </Tooltip>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Cancel</p>
+                            </TooltipContent>
+                          </Tooltip>
+                      </>
+                    ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" onClick={handleSaveEdit}>
-                              <Save className="h-4 w-4" />
+                            <Button variant="ghost" size="icon" onClick={() => setIsEditingSummary(true)} disabled={isEditingSummary}>
+                              <Edit className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>Save Changes</p>
+                            <p>Edit Summary</p>
                           </TooltipContent>
                         </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>Cancel</p>
-                          </TooltipContent>
-                        </Tooltip>
-                    </>
-                  ) : (
+                    )}
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon" onClick={() => setIsEditingSummary(true)} disabled={isEditingSummary}>
-                            <Edit className="h-4 w-4" />
+                          <Button variant="ghost" size="icon" onClick={downloadSummary} disabled={isEditingSummary}>
+                            <Download className="h-4 w-4" />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p>Edit Summary</p>
+                          <p>Download</p>
                         </TooltipContent>
                       </Tooltip>
-                  )}
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={downloadSummary} disabled={isEditingSummary}>
-                          <Download className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Download</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-              </div>
-              </CardHeader>
-              <CardContent className="flex-1 pt-4">
-                <ScrollArea className="h-[480px] pr-4">
-                  <TabsContent value="summary">
-                    {isEditingSummary ? (
-                      <Textarea
-                        value={editedSummary}
-                        onChange={(e) => setEditedSummary(e.target.value)}
-                        className="h-[460px] whitespace-pre-wrap leading-relaxed"
-                      />
-                    ) : (
-                      <p className="whitespace-pre-wrap leading-relaxed">{summaryResult.summary}</p>
-                    )}
-                  </TabsContent>
-                  <TabsContent value="topics">
-                    <Accordion type="single" collapsible className="w-full">
-                      {summaryResult.keyTopics.map((topic, index) => (
-                         <AccordionItem value={`item-${index}`} key={index}>
-                           <AccordionTrigger>
-                            <div className="flex items-center gap-2 text-left">
-                              <PlayCircle className="h-4 w-4 shrink-0" />
-                              <span>{topic.title}</span>
-                            </div>
-                           </AccordionTrigger>
-                           <AccordionContent className="whitespace-pre-wrap leading-relaxed pl-8 space-y-4">
-                            <p>{topic.description}</p>
-                            <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-                                <Timer className='h-4 w-4' />
-                                <span>{topic.startTime} - {topic.endTime}</span>
-                            </div>
-                            <div className="flex gap-2">
-                                {topic.startTime && (
-                                    <Button variant="outline" size="sm" onClick={() => handleSeek(topic.startTime)}>
-                                        <Play className="mr-2 h-4 w-4" /> Jump to
-                                    </Button>
-                                )}
-                                {topic.startTime && topic.endTime && (
-                                    <Button variant="outline" size="sm" onClick={() => handlePlaySegment(topic.startTime, topic.endTime)}>
-                                        <CirclePause className="mr-2 h-4 w-4" /> Play Segment
-                                    </Button>
-                                )}
-                            </div>
-                           </AccordionContent>
-                         </AccordionItem>
-                      ))}
-                    </Accordion>
-                  </TabsContent>
-                  <TabsContent value="faq">
-                    <Accordion type="single" collapsible className="w-full">
-                      {summaryResult.faqs.map((faq, index) => (
-                        <AccordionItem value={`item-${index}`} key={index}>
-                          <AccordionTrigger>{faq.question}</AccordionTrigger>
-                          <AccordionContent className="whitespace-pre-wrap leading-relaxed">
-                            {faq.answer}
-                          </AccordionContent>
-                        </AccordionItem>
-                      ))}
-                    </Accordion>
-                  </TabsContent>
-                  <TabsContent value="quiz">
-                    <Accordion type="single" collapsible className="w-full">
-                      {summaryResult.faqs.map((faq, index) => (
-                        <AccordionItem value={`item-${index}`} key={index}>
-                          <AccordionTrigger>{faq.question}</AccordionTrigger>
-                          <AccordionContent className="whitespace-pre-wrap leading-relaxed">
-                            {faq.answer}
-                          </AccordionContent>
-                        </AccordionItem>
-                      ))}
-                    </Accordion>
-                  </TabsContent>
-                </ScrollArea>
-              </CardContent>
-            </Tabs>
-          </Card>
+                    </TooltipProvider>
+                </div>
+                </CardHeader>
+                <CardContent className="flex-1 pt-4">
+                  <ScrollArea className="h-[480px] pr-4">
+                    <TabsContent value="summary">
+                      {isEditingSummary ? (
+                        <Textarea
+                          value={editedSummary}
+                          onChange={(e) => setEditedSummary(e.target.value)}
+                          className="h-[460px] whitespace-pre-wrap leading-relaxed"
+                        />
+                      ) : (
+                        <p className="whitespace-pre-wrap leading-relaxed">{summaryResult.summary}</p>
+                      )}
+                    </TabsContent>
+                    <TabsContent value="topics">
+                      <Accordion type="single" collapsible className="w-full">
+                        {summaryResult.keyTopics.map((topic, index) => (
+                          <AccordionItem value={`item-${index}`} key={index}>
+                            <AccordionTrigger>
+                              <div className="flex items-center gap-2 text-left">
+                                <PlayCircle className="h-4 w-4 shrink-0" />
+                                <span>{topic.title}</span>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent className="whitespace-pre-wrap leading-relaxed pl-8 space-y-4">
+                              <p>{topic.description}</p>
+                              <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                                  <Timer className='h-4 w-4' />
+                                  <span>{topic.startTime} - {topic.endTime}</span>
+                              </div>
+                              <div className="flex gap-2">
+                                  {topic.startTime && (
+                                      <Button variant="outline" size="sm" onClick={() => handleSeek(topic.startTime)}>
+                                          <Play className="mr-2 h-4 w-4" /> Jump to
+                                      </Button>
+                                  )}
+                                  {topic.startTime && topic.endTime && (
+                                      <Button variant="outline" size="sm" onClick={() => handlePlaySegment(topic.startTime, topic.endTime)}>
+                                          <CirclePause className="mr-2 h-4 w-4" /> Play Segment
+                                      </Button>
+                                  )}
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    </TabsContent>
+                    <TabsContent value="faq">
+                      <Accordion type="single" collapsible className="w-full">
+                        {summaryResult.faqs.map((faq, index) => (
+                          <AccordionItem value={`item-${index}`} key={index}>
+                            <AccordionTrigger>{faq.question}</AccordionTrigger>
+                            <AccordionContent className="whitespace-pre-wrap leading-relaxed">
+                              {faq.answer}
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    </TabsContent>
+                    <TabsContent value="quiz">
+                      <Accordion type="single" collapsible className="w-full">
+                        {summaryResult.faqs.map((faq, index) => (
+                          <AccordionItem value={`item-${index}`} key={index}>
+                            <AccordionTrigger>{faq.question}</AccordionTrigger>
+                            <AccordionContent className="whitespace-pre-wrap leading-relaxed">
+                              {faq.answer}
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    </TabsContent>
+                  </ScrollArea>
+                </CardContent>
+              </Tabs>
+            </Card>
+          )}
         </div>
       )}
     </div>
