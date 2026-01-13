@@ -10,7 +10,7 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Header } from '@/components/layout/header';
-import { BotMessageSquare, Home, Wrench, Shield, FileText, Image } from 'lucide-react';
+import { BotMessageSquare, FileText, Image, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 

@@ -5,16 +5,19 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useToast } from '@/hooks/use-toast';
-import { summarizeYouTubeVideo } from '@/ai/flows/summarize-youtube-video';
+import { SummarizeYouTubeVideoOutput, summarizeYouTubeVideo } from '@/ai/flows/summarize-youtube-video';
 import { answerVideoQuestions } from '@/ai/flows/answer-video-questions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X } from 'lucide-react';
+import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Textarea } from '../ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { Avatar, AvatarFallback } from '../ui/avatar';
 
 const formSchema = z.object({
   url: z.string().url({ message: 'Please enter a valid YouTube URL.' }),
@@ -30,7 +33,7 @@ type ChatMessage = {
 };
 
 export function YouTubeSummarizerForm() {
-  const [summary, setSummary] = useState<string | null>(null);
+  const [summaryResult, setSummaryResult] = useState<SummarizeYouTubeVideoOutput | null>(null);
   const [editedSummary, setEditedSummary] = useState<string>("");
   const [isEditingSummary, setIsEditingSummary] = useState(false);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
@@ -57,12 +60,12 @@ export function YouTubeSummarizerForm() {
 
   const handleSummarize = async (values: z.infer<typeof formSchema>) => {
     setIsLoadingSummary(true);
-    setSummary(null);
+    setSummaryResult(null);
     setChatHistory([]);
     setIsEditingSummary(false);
     try {
       const result = await summarizeYouTubeVideo({ youtubeVideoLink: values.url });
-      setSummary(result.summary);
+      setSummaryResult(result);
       setEditedSummary(result.summary);
       setChatHistory([
         { role: 'assistant', content: "I've summarized the video for you. Feel free to ask any questions about it!" },
@@ -80,7 +83,7 @@ export function YouTubeSummarizerForm() {
   };
 
   const handleChatSubmit = async (values: z.infer<typeof chatSchema>) => {
-    if (!summary) return;
+    if (!summaryResult) return;
 
     const userMessage: ChatMessage = { role: 'user', content: values.message };
     setChatHistory(prev => [...prev, userMessage]);
@@ -89,7 +92,7 @@ export function YouTubeSummarizerForm() {
 
     try {
       const result = await answerVideoQuestions({
-        videoSummary: summary,
+        videoSummary: summaryResult.summary,
         question: values.message,
       });
       const assistantMessage: ChatMessage = { role: 'assistant', content: result.answer };
@@ -104,8 +107,20 @@ export function YouTubeSummarizerForm() {
   };
 
   const downloadSummary = () => {
-    if (!summary) return;
-    const blob = new Blob([summary], { type: 'text/plain' });
+    if (!summaryResult) return;
+    const content = `
+# YouTube Video Summary
+
+## Summary
+${summaryResult.summary}
+
+## Key Topics
+${summaryResult.keyTopics.map(topic => `- ${topic}`).join('\n')}
+
+## FAQs
+${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n')}
+    `;
+    const blob = new Blob([content], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -117,7 +132,9 @@ export function YouTubeSummarizerForm() {
   };
   
   const handleSaveEdit = () => {
-    setSummary(editedSummary);
+    if (summaryResult) {
+      setSummaryResult({...summaryResult, summary: editedSummary});
+    }
     setIsEditingSummary(false);
     toast({
       title: 'Success',
@@ -126,8 +143,8 @@ export function YouTubeSummarizerForm() {
   };
 
   const handleCancelEdit = () => {
-    if (summary) {
-      setEditedSummary(summary);
+    if (summaryResult) {
+      setEditedSummary(summaryResult.summary);
     }
     setIsEditingSummary(false);
   };
@@ -179,80 +196,107 @@ export function YouTubeSummarizerForm() {
         </div>
       )}
 
-      {summary && (
+      {summaryResult && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-8">
           <Card className="flex flex-col">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="font-headline">Video Summary</CardTitle>
-              <div className="flex items-center gap-1">
-                {isEditingSummary ? (
-                  <>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                           <Button variant="ghost" size="icon" onClick={handleSaveEdit}>
-                            <Save className="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Save Changes</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Cancel</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </>
-                ) : (
+            <Tabs defaultValue="summary" className="w-full h-full flex flex-col">
+              <CardHeader className='flex flex-row items-center justify-between pb-2'>
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="summary">
+                    <FileText className="mr-2 h-4 w-4" /> Summary
+                  </TabsTrigger>
+                  <TabsTrigger value="topics">
+                    <ListTree className="mr-2 h-4 w-4" /> Key Topics
+                  </TabsTrigger>
+                  <TabsTrigger value="faq">
+                    <HelpCircle className="mr-2 h-4 w-4" /> FAQs
+                  </TabsTrigger>
+                </TabsList>
+                <div className="flex items-center gap-1 ml-2">
                   <TooltipProvider>
+                  {isEditingSummary ? (
+                    <>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" onClick={handleSaveEdit}>
+                              <Save className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Save Changes</p>
+                          </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Cancel</p>
+                          </TooltipContent>
+                        </Tooltip>
+                    </>
+                  ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" onClick={() => setIsEditingSummary(true)} disabled={isEditingSummary}>
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Edit Summary</p>
+                        </TooltipContent>
+                      </Tooltip>
+                  )}
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={() => setIsEditingSummary(true)}>
-                          <Edit className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" onClick={downloadSummary} disabled={isEditingSummary}>
+                          <Download className="h-4 w-4" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Edit Summary</p>
+                        <p>Download</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
-                )}
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button variant="ghost" size="icon" onClick={downloadSummary} disabled={isEditingSummary}>
-                        <Download className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Download Summary</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
               </div>
-            </CardHeader>
-            <CardContent className="flex-1">
-              <ScrollArea className="h-[480px] pr-4">
-                {isEditingSummary ? (
-                   <Textarea
-                    value={editedSummary}
-                    onChange={(e) => setEditedSummary(e.target.value)}
-                    className="h-[460px] whitespace-pre-wrap leading-relaxed"
-                  />
-                ) : (
-                  <p className="whitespace-pre-wrap leading-relaxed">{summary}</p>
-                )}
-              </ScrollArea>
-            </CardContent>
+              </CardHeader>
+              <CardContent className="flex-1 pt-4">
+                <ScrollArea className="h-[480px] pr-4">
+                  <TabsContent value="summary">
+                    {isEditingSummary ? (
+                      <Textarea
+                        value={editedSummary}
+                        onChange={(e) => setEditedSummary(e.target.value)}
+                        className="h-[460px] whitespace-pre-wrap leading-relaxed"
+                      />
+                    ) : (
+                      <p className="whitespace-pre-wrap leading-relaxed">{summaryResult.summary}</p>
+                    )}
+                  </TabsContent>
+                  <TabsContent value="topics">
+                    <ul className="space-y-2 list-disc pl-5">
+                      {summaryResult.keyTopics.map((topic, index) => (
+                        <li key={index} className="leading-relaxed">{topic}</li>
+                      ))}
+                    </ul>
+                  </TabsContent>
+                  <TabsContent value="faq">
+                    <Accordion type="single" collapsible className="w-full">
+                      {summaryResult.faqs.map((faq, index) => (
+                        <AccordionItem value={`item-${index}`} key={index}>
+                          <AccordionTrigger>{faq.question}</AccordionTrigger>
+                          <AccordionContent className="whitespace-pre-wrap leading-relaxed">
+                            {faq.answer}
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                    </Accordion>
+                  </TabsContent>
+                </ScrollArea>
+              </CardContent>
+            </Tabs>
           </Card>
 
           <Card className="flex flex-col">
@@ -309,5 +353,3 @@ export function YouTubeSummarizerForm() {
     </div>
   );
 }
-
-    
