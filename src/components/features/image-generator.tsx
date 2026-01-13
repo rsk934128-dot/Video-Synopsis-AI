@@ -35,12 +35,16 @@ export function ImageGenerator() {
     try {
       const result = await generateImageFromVideoTheme({ videoTheme: values.theme });
       setImageUrl(result.imageUrl);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error generating image:', error);
+      let description = 'Failed to generate the image. Please try again.';
+      if (error.message && error.message.includes('429')) {
+        description = 'API rate limit exceeded. Please check your plan and billing details, then try again later.';
+      }
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to generate the image. Please try again.',
+        description: description,
       });
     } finally {
       setIsLoading(false);
