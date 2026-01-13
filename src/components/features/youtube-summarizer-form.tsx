@@ -109,22 +109,22 @@ export function YouTubeSummarizerForm() {
   const downloadSummary = () => {
     if (!summaryResult) return;
     const content = `
-# YouTube Video Summary
+# YouTube Video Synopsis
 
 ## Summary
 ${summaryResult.summary}
 
 ## Key Topics
-${summaryResult.keyTopics.map(topic => `- ${topic}`).join('\n')}
+${summaryResult.keyTopics.map(topic => `### ${topic.title}\n${topic.description}`).join('\n\n')}
 
 ## FAQs
 ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n')}
     `;
-    const blob = new Blob([content], { type: 'text/plain' });
+    const blob = new Blob([content], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'youtube-summary.txt';
+    a.download = 'youtube-summary.md';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -276,11 +276,16 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
                     )}
                   </TabsContent>
                   <TabsContent value="topics">
-                    <ul className="space-y-2 list-disc pl-5">
+                    <Accordion type="single" collapsible className="w-full">
                       {summaryResult.keyTopics.map((topic, index) => (
-                        <li key={index} className="leading-relaxed">{topic}</li>
+                         <AccordionItem value={`item-${index}`} key={index}>
+                           <AccordionTrigger>{topic.title}</AccordionTrigger>
+                           <AccordionContent className="whitespace-pre-wrap leading-relaxed">
+                             {topic.description}
+                           </AccordionContent>
+                         </AccordionItem>
                       ))}
-                    </ul>
+                    </Accordion>
                   </TabsContent>
                   <TabsContent value="faq">
                     <Accordion type="single" collapsible className="w-full">

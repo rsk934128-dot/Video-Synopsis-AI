@@ -18,11 +18,22 @@ export type SummarizeYouTubeVideoInput = z.infer<typeof SummarizeYouTubeVideoInp
 
 const SummarizeYouTubeVideoOutputSchema = z.object({
   summary: z.string().describe('A concise summary of the YouTube video content.'),
-  keyTopics: z.array(z.string()).describe('A list of key topics or chapters discussed in the video.'),
-  faqs: z.array(z.object({
-    question: z.string().describe('A frequently asked question about the video content.'),
-    answer: z.string().describe('The answer to the question.'),
-  })).describe('A list of frequently asked questions and their answers based on the video content.'),
+  keyTopics: z
+    .array(
+      z.object({
+        title: z.string().describe('Short, descriptive title of the topic/chapter.'),
+        description: z.string().describe('1-3 sentences describing what is covered in the topic.'),
+      })
+    )
+    .describe('A list of key topics or chapters discussed in the video.'),
+  faqs: z
+    .array(
+      z.object({
+        question: z.string().describe('A frequently asked question about the video content.'),
+        answer: z.string().describe('The answer to the question.'),
+      })
+    )
+    .describe('A list of frequently asked questions and their answers based on the video content.'),
 });
 export type SummarizeYouTubeVideoOutput = z.infer<typeof SummarizeYouTubeVideoOutputSchema>;
 
@@ -38,10 +49,10 @@ const prompt = ai.definePrompt({
 
   Video Link: {{{youtubeVideoLink}}}
   
-  Please provide the following:
-  1. A concise summary of the video.
-  2. A list of key topics or chapters.
-  3. A list of 3-5 frequently asked questions with their answers based on the video.`,
+  Please provide the following in a valid JSON object:
+  1. "summary": A concise summary of the video.
+  2. "keyTopics": An array of objects, where each object has a "title" and a "description" for a key topic.
+  3. "faqs": An array of 3-5 objects, where each object has a "question" and its corresponding "answer" based on the video.`,
 });
 
 const summarizeYouTubeVideoFlow = ai.defineFlow(
