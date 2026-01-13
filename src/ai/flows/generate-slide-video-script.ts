@@ -17,14 +17,14 @@ const SlideSchema = z.object({
   durationSec: z.number().describe('The approximate duration in seconds this slide should be shown.'),
 });
 
-export const GenerateSlideVideoScriptInputSchema = z.object({
+const GenerateSlideVideoScriptInputSchema = z.object({
   topic: z.string().describe('The topic for the video script (e.g., "Guide to growing rice").'),
   durationInSeconds: z.number().describe('The desired total duration of the video in seconds (e.g., 60).'),
   audience: z.string().describe('The target audience for the video (e.g., "farmers", "students").'),
 });
 export type GenerateSlideVideoScriptInput = z.infer<typeof GenerateSlideVideoScriptInputSchema>;
 
-export const GenerateSlideVideoScriptOutputSchema = z.object({
+const GenerateSlideVideoScriptOutputSchema = z.object({
   slides: z.array(SlideSchema).describe('An array of slides that make up the video script.'),
 });
 export type GenerateSlideVideoScriptOutput = z.infer<typeof GenerateSlideVideoScriptOutputSchema>;
