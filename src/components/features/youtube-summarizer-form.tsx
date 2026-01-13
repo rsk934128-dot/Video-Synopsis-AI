@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText, PlayCircle, Play, Timer, CirclePause } from 'lucide-react';
+import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText, PlayCircle, Play, Timer, CirclePause, BrainCircuit } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
@@ -35,19 +35,19 @@ type ChatMessage = {
 
 const timeToSeconds = (time: string): number => {
   if (!time) return 0;
+  // Handles MM:SS and HH:MM:SS
   const parts = time.split(':').map(Number);
   if (parts.some(isNaN)) return 0;
-
+  
+  let seconds = 0;
   if (parts.length === 3) { // HH:MM:SS
-    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    seconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+  } else if (parts.length === 2) { // MM:SS
+    seconds = parts[0] * 60 + parts[1];
+  } else if (parts.length === 1) { // SS
+    seconds = parts[0];
   }
-  if (parts.length === 2) { // MM:SS
-    return parts[0] * 60 + parts[1];
-  }
-  if (parts.length === 1) { // SS
-    return parts[0];
-  }
-  return 0;
+  return seconds;
 };
 
 
@@ -175,7 +175,7 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
     setIsEditingSummary(false);
   };
 
-  const handleSeek = (time: string) => {
+  const handleSeek = (time?: string) => {
     if (!time || !playerRef.current) return;
     const seconds = timeToSeconds(time);
     playerRef.current.seekTo(seconds, 'seconds');
@@ -323,7 +323,7 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
           <Card className="flex flex-col">
             <Tabs defaultValue="summary" className="w-full h-full flex flex-col">
               <CardHeader className='flex flex-row items-center justify-between pb-2'>
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                   <TabsTrigger value="summary">
                     <FileText className="mr-2 h-4 w-4" /> Summary
                   </TabsTrigger>
@@ -332,6 +332,9 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
                   </TabsTrigger>
                   <TabsTrigger value="faq">
                     <HelpCircle className="mr-2 h-4 w-4" /> FAQs
+                  </TabsTrigger>
+                  <TabsTrigger value="quiz">
+                    <BrainCircuit className="mr-2 h-4 w-4" /> Quiz
                   </TabsTrigger>
                 </TabsList>
                 <div className="flex items-center gap-1 ml-2">
@@ -442,11 +445,22 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
                       ))}
                     </Accordion>
                   </TabsContent>
+                  <TabsContent value="quiz">
+                    <Accordion type="single" collapsible className="w-full">
+                      {summaryResult.faqs.map((faq, index) => (
+                        <AccordionItem value={`item-${index}`} key={index}>
+                          <AccordionTrigger>{faq.question}</AccordionTrigger>
+                          <AccordionContent className="whitespace-pre-wrap leading-relaxed">
+                            {faq.answer}
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                    </Accordion>
+                  </TabsContent>
                 </ScrollArea>
               </CardContent>
             </Tabs>
           </Card>
-
         </div>
       )}
     </div>
