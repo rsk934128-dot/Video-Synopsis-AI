@@ -12,8 +12,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles } from 'lucide-react';
+import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Textarea } from '../ui/textarea';
 
 const formSchema = z.object({
   url: z.string().url({ message: 'Please enter a valid YouTube URL.' }),
@@ -30,6 +31,8 @@ type ChatMessage = {
 
 export function YouTubeSummarizerForm() {
   const [summary, setSummary] = useState<string | null>(null);
+  const [editedSummary, setEditedSummary] = useState<string>("");
+  const [isEditingSummary, setIsEditingSummary] = useState(false);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [isChatting, setIsChatting] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
@@ -56,9 +59,11 @@ export function YouTubeSummarizerForm() {
     setIsLoadingSummary(true);
     setSummary(null);
     setChatHistory([]);
+    setIsEditingSummary(false);
     try {
       const result = await summarizeYouTubeVideo({ youtubeVideoLink: values.url });
       setSummary(result.summary);
+      setEditedSummary(result.summary);
       setChatHistory([
         { role: 'assistant', content: "I've summarized the video for you. Feel free to ask any questions about it!" },
       ]);
@@ -109,6 +114,22 @@ export function YouTubeSummarizerForm() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  };
+  
+  const handleSaveEdit = () => {
+    setSummary(editedSummary);
+    setIsEditingSummary(false);
+    toast({
+      title: 'Success',
+      description: 'Your changes have been saved.',
+    });
+  };
+
+  const handleCancelEdit = () => {
+    if (summary) {
+      setEditedSummary(summary);
+    }
+    setIsEditingSummary(false);
   };
 
   return (
@@ -163,22 +184,73 @@ export function YouTubeSummarizerForm() {
           <Card className="flex flex-col">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="font-headline">Video Summary</CardTitle>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="ghost" size="icon" onClick={downloadSummary}>
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>Download Summary</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
+              <div className="flex items-center gap-1">
+                {isEditingSummary ? (
+                  <>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                           <Button variant="ghost" size="icon" onClick={handleSaveEdit}>
+                            <Save className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Save Changes</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" onClick={handleCancelEdit}>
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Cancel</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </>
+                ) : (
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button variant="ghost" size="icon" onClick={() => setIsEditingSummary(true)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Edit Summary</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button variant="ghost" size="icon" onClick={downloadSummary} disabled={isEditingSummary}>
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Download Summary</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
             </CardHeader>
             <CardContent className="flex-1">
               <ScrollArea className="h-[480px] pr-4">
-                <p className="whitespace-pre-wrap leading-relaxed">{summary}</p>
+                {isEditingSummary ? (
+                   <Textarea
+                    value={editedSummary}
+                    onChange={(e) => setEditedSummary(e.target.value)}
+                    className="h-[460px] whitespace-pre-wrap leading-relaxed"
+                  />
+                ) : (
+                  <p className="whitespace-pre-wrap leading-relaxed">{summary}</p>
+                )}
               </ScrollArea>
             </CardContent>
           </Card>
@@ -237,3 +309,5 @@ export function YouTubeSummarizerForm() {
     </div>
   );
 }
+
+    
