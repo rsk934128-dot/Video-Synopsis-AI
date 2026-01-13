@@ -10,7 +10,7 @@ import {
   SidebarInset,
 } from '@/components/ui/sidebar';
 import { Header } from '@/components/layout/header';
-import { BotMessageSquare, FileText, Image, Shield } from 'lucide-react';
+import { BotMessageSquare, Film, Image, Shield } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -34,7 +34,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname === '/'}>
                   <Link href="/">
-                    <FileText />
+                    <BotMessageSquare />
                     <span>Summarizer</span>
                   </Link>
                 </SidebarMenuButton>
@@ -43,7 +43,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <SidebarMenuButton asChild isActive={pathname.startsWith('/tools')}>
                   <Link href="/tools">
                     <Image />
-                    <span>Image Generator</span>
+                    <span>Tools</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
