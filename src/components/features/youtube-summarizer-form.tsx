@@ -12,12 +12,13 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText } from 'lucide-react';
+import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText, PlayCircle } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 import { Avatar, AvatarFallback } from '../ui/avatar';
+import ReactPlayer from 'react-player/youtube';
 
 const formSchema = z.object({
   url: z.string().url({ message: 'Please enter a valid YouTube URL.' }),
@@ -32,6 +33,17 @@ type ChatMessage = {
   content: string;
 };
 
+const timeToSeconds = (time: string): number => {
+  const parts = time.split(':').map(Number);
+  if (parts.length === 3) { // HH:MM:SS
+    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  }
+  if (parts.length === 2) { // MM:SS
+    return parts[0] * 60 + parts[1];
+  }
+  return 0;
+};
+
 export function YouTubeSummarizerForm() {
   const [summaryResult, setSummaryResult] = useState<SummarizeYouTubeVideoOutput | null>(null);
   const [editedSummary, setEditedSummary] = useState<string>("");
@@ -41,6 +53,7 @@ export function YouTubeSummarizerForm() {
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const { toast } = useToast();
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<ReactPlayer>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -115,7 +128,7 @@ export function YouTubeSummarizerForm() {
 ${summaryResult.summary}
 
 ## Key Topics
-${summaryResult.keyTopics.map(topic => `### ${topic.title}\n${topic.description}`).join('\n\n')}
+${summaryResult.keyTopics.map(topic => `### ${topic.title} (${topic.startTime})\n${topic.description}`).join('\n\n')}
 
 ## FAQs
 ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n')}
@@ -126,7 +139,7 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
     a.href = url;
     a.download = 'youtube-summary.md';
     document.body.appendChild(a);
-    a.click();
+a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
@@ -147,6 +160,11 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
       setEditedSummary(summaryResult.summary);
     }
     setIsEditingSummary(false);
+  };
+
+  const handleSeek = (time: string) => {
+    const seconds = timeToSeconds(time);
+    playerRef.current?.seekTo(seconds, 'seconds');
   };
 
   return (
@@ -198,6 +216,66 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
 
       {summaryResult && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-8">
+          <div className="flex flex-col gap-4">
+            <div className='aspect-video rounded-lg overflow-hidden border'>
+              <ReactPlayer
+                ref={playerRef}
+                url={form.getValues('url')}
+                width="100%"
+                height="100%"
+                controls
+              />
+            </div>
+            <Card className="flex flex-col">
+              <CardHeader>
+                <CardTitle className="font-headline">AI Chat</CardTitle>
+                <CardDescription>Ask questions about the video content.</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-1">
+                <ScrollArea className="h-64 rounded-md border p-4" ref={chatContainerRef}>
+                  <div className="space-y-4">
+                    {chatHistory.map((msg, index) => (
+                      <div key={index} className={`flex items-start gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+                        {msg.role === 'assistant' && <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>}
+                        <div className={`rounded-lg p-3 text-sm ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                          <p>{msg.content}</p>
+                        </div>
+                        {msg.role === 'user' && <Avatar className="h-8 w-8"><AvatarFallback><User className="h-5 w-5"/></AvatarFallback></Avatar>}
+                      </div>
+                    ))}
+                     {isChatting && (
+                      <div className="flex items-start gap-3">
+                        <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>
+                        <div className="rounded-lg p-3 text-sm bg-muted flex items-center">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
+              </CardContent>
+              <CardFooter>
+                <Form {...chatForm}>
+                  <form onSubmit={chatForm.handleSubmit(handleChatSubmit)} className="flex w-full items-center gap-2">
+                    <FormField
+                      control={chatForm.control}
+                      name="message"
+                      render={({ field }) => (
+                        <FormItem className="flex-1">
+                          <FormControl>
+                            <Input placeholder="Ask a question..." {...field} disabled={isChatting} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                    <Button type="submit" size="icon" disabled={isChatting}>
+                      <CornerDownLeft className="h-4 w-4" />
+                    </Button>
+                  </form>
+                </Form>
+              </CardFooter>
+            </Card>
+          </div>
           <Card className="flex flex-col">
             <Tabs defaultValue="summary" className="w-full h-full flex flex-col">
               <CardHeader className='flex flex-row items-center justify-between pb-2'>
@@ -279,8 +357,15 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
                     <Accordion type="single" collapsible className="w-full">
                       {summaryResult.keyTopics.map((topic, index) => (
                          <AccordionItem value={`item-${index}`} key={index}>
-                           <AccordionTrigger>{topic.title}</AccordionTrigger>
-                           <AccordionContent className="whitespace-pre-wrap leading-relaxed">
+                           <AccordionTrigger>
+                            <div className="flex items-center gap-2">
+                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleSeek(topic.startTime); }}>
+                                <PlayCircle className="h-4 w-4" />
+                              </Button>
+                              <span>{topic.title} ({topic.startTime})</span>
+                             </div>
+                           </AccordionTrigger>
+                           <AccordionContent className="whitespace-pre-wrap leading-relaxed pl-10">
                              {topic.description}
                            </AccordionContent>
                          </AccordionItem>
@@ -304,55 +389,6 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
             </Tabs>
           </Card>
 
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle className="font-headline">AI Chat</CardTitle>
-              <CardDescription>Ask questions about the video content.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex-1">
-              <ScrollArea className="h-96 rounded-md border p-4" ref={chatContainerRef}>
-                <div className="space-y-4">
-                  {chatHistory.map((msg, index) => (
-                    <div key={index} className={`flex items-start gap-3 ${msg.role === 'user' ? 'justify-end' : ''}`}>
-                      {msg.role === 'assistant' && <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>}
-                      <div className={`rounded-lg p-3 text-sm ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                        <p>{msg.content}</p>
-                      </div>
-                      {msg.role === 'user' && <Avatar className="h-8 w-8"><AvatarFallback><User className="h-5 w-5"/></AvatarFallback></Avatar>}
-                    </div>
-                  ))}
-                   {isChatting && (
-                    <div className="flex items-start gap-3">
-                      <Avatar className="h-8 w-8"><AvatarFallback><Bot className="h-5 w-5"/></AvatarFallback></Avatar>
-                      <div className="rounded-lg p-3 text-sm bg-muted flex items-center">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </ScrollArea>
-            </CardContent>
-            <CardFooter>
-              <Form {...chatForm}>
-                <form onSubmit={chatForm.handleSubmit(handleChatSubmit)} className="flex w-full items-center gap-2">
-                  <FormField
-                    control={chatForm.control}
-                    name="message"
-                    render={({ field }) => (
-                      <FormItem className="flex-1">
-                        <FormControl>
-                          <Input placeholder="Ask a question..." {...field} disabled={isChatting} />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <Button type="submit" size="icon" disabled={isChatting}>
-                    <CornerDownLeft className="h-4 w-4" />
-                  </Button>
-                </form>
-              </Form>
-            </CardFooter>
-          </Card>
         </div>
       )}
     </div>
