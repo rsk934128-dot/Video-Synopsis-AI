@@ -12,7 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText, PlayCircle } from 'lucide-react';
+import { Download, Bot, User, CornerDownLeft, Loader2, Sparkles, Edit, Save, X, HelpCircle, ListTree, FileText, PlayCircle, Play, Timer, CirclePause } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
@@ -34,15 +34,22 @@ type ChatMessage = {
 };
 
 const timeToSeconds = (time: string): number => {
+  if (!time) return 0;
   const parts = time.split(':').map(Number);
+  if (parts.some(isNaN)) return 0;
+
   if (parts.length === 3) { // HH:MM:SS
     return parts[0] * 3600 + parts[1] * 60 + parts[2];
   }
   if (parts.length === 2) { // MM:SS
     return parts[0] * 60 + parts[1];
   }
+  if (parts.length === 1) { // SS
+    return parts[0];
+  }
   return 0;
 };
+
 
 export function YouTubeSummarizerForm() {
   const [summaryResult, setSummaryResult] = useState<SummarizeYouTubeVideoOutput | null>(null);
@@ -54,6 +61,12 @@ export function YouTubeSummarizerForm() {
   const { toast } = useToast();
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<ReactPlayer>(null);
+
+  // Video player state
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [segment, setSegment] = useState<{ start: number; end: number } | null>(null);
+  const [isSegmentMode, setIsSegmentMode] = useState(false);
+
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -139,7 +152,7 @@ ${summaryResult.faqs.map(faq => `### ${faq.question}\n${faq.answer}`).join('\n\n
     a.href = url;
     a.download = 'youtube-summary.md';
     document.body.appendChild(a);
-a.click();
+    a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
@@ -163,8 +176,35 @@ a.click();
   };
 
   const handleSeek = (time: string) => {
+    if (!time || !playerRef.current) return;
     const seconds = timeToSeconds(time);
-    playerRef.current?.seekTo(seconds, 'seconds');
+    playerRef.current.seekTo(seconds, 'seconds');
+    setIsPlaying(true);
+  };
+
+  const handlePlaySegment = (startTime?: string, endTime?: string) => {
+    if (!startTime || !endTime || !playerRef.current) return;
+    const startSeconds = timeToSeconds(startTime);
+    const endSeconds = timeToSeconds(endTime);
+
+    if (endSeconds <= startSeconds) {
+      handleSeek(startTime);
+      return;
+    }
+
+    setSegment({ start: startSeconds, end: endSeconds });
+    setIsSegmentMode(true);
+    playerRef.current.seekTo(startSeconds, 'seconds');
+    setIsPlaying(true);
+  };
+
+  const handleProgress = ({ playedSeconds }: { playedSeconds: number }) => {
+    if (isSegmentMode && segment && playedSeconds >= segment.end) {
+      setIsPlaying(false);
+      setIsSegmentMode(false);
+      setSegment(null);
+      playerRef.current?.seekTo(segment.end, 'seconds');
+    }
   };
 
   return (
@@ -224,6 +264,10 @@ a.click();
                 width="100%"
                 height="100%"
                 controls
+                playing={isPlaying}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+                onProgress={handleProgress}
               />
             </div>
             <Card className="flex flex-col">
@@ -358,15 +402,29 @@ a.click();
                       {summaryResult.keyTopics.map((topic, index) => (
                          <AccordionItem value={`item-${index}`} key={index}>
                            <AccordionTrigger>
-                            <div className="flex items-center gap-2">
-                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); handleSeek(topic.startTime); }}>
-                                <PlayCircle className="h-4 w-4" />
-                              </Button>
-                              <span>{topic.title} ({topic.startTime})</span>
-                             </div>
+                            <div className="flex items-center gap-2 text-left">
+                              <PlayCircle className="h-4 w-4 shrink-0" />
+                              <span>{topic.title}</span>
+                            </div>
                            </AccordionTrigger>
-                           <AccordionContent className="whitespace-pre-wrap leading-relaxed pl-10">
-                             {topic.description}
+                           <AccordionContent className="whitespace-pre-wrap leading-relaxed pl-8 space-y-4">
+                            <p>{topic.description}</p>
+                            <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                                <Timer className='h-4 w-4' />
+                                <span>{topic.startTime} - {topic.endTime}</span>
+                            </div>
+                            <div className="flex gap-2">
+                                {topic.startTime && (
+                                    <Button variant="outline" size="sm" onClick={() => handleSeek(topic.startTime)}>
+                                        <Play className="mr-2 h-4 w-4" /> Jump to
+                                    </Button>
+                                )}
+                                {topic.startTime && topic.endTime && (
+                                    <Button variant="outline" size="sm" onClick={() => handlePlaySegment(topic.startTime, topic.endTime)}>
+                                        <CirclePause className="mr-2 h-4 w-4" /> Play Segment
+                                    </Button>
+                                )}
+                            </div>
                            </AccordionContent>
                          </AccordionItem>
                       ))}

@@ -24,9 +24,10 @@ const SummarizeYouTubeVideoOutputSchema = z.object({
         title: z.string().describe('Short, descriptive title of the topic/chapter.'),
         description: z.string().describe('1-3 sentences describing what is covered in the topic.'),
         startTime: z.string().describe('The start time of the topic in HH:MM:SS format.'),
+        endTime: z.string().describe('The end time of the topic in HH:MM:SS format.'),
       })
     )
-    .describe('A list of key topics or chapters discussed in the video with their start times.'),
+    .describe('A list of key topics or chapters discussed in the video with their start and end times.'),
   faqs: z
     .array(
       z.object({
@@ -52,7 +53,7 @@ const prompt = ai.definePrompt({
   
   Please provide the following in a valid JSON object:
   1. "summary": A concise summary of the video.
-  2. "keyTopics": An array of objects, where each object has a "title", a "description", and a "startTime" in HH:MM:SS format for each key topic.
+  2. "keyTopics": An array of objects, where each object has a "title", a "description", a "startTime" and "endTime" in HH:MM:SS format for each key topic.
   3. "faqs": An array of 3-5 objects, where each object has a "question" and its corresponding "answer" based on the video.`,
 });
 
