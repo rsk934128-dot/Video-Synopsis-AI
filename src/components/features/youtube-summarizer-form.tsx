@@ -96,12 +96,16 @@ export function YouTubeSummarizerForm() {
       setChatHistory([
         { role: 'assistant', content: "I've summarized the video for you. Feel free to ask any questions about it!" },
       ]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error summarizing video:', error);
+      let description = 'Failed to summarize the video. Please check the URL and try again.';
+      if (error.message && error.message.includes('429')) {
+        description = 'API rate limit exceeded. Please check your plan and billing details, then try again later.';
+      }
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to summarize the video. Please check the URL and try again.',
+        description: description,
       });
     } finally {
       setIsLoadingSummary(false);
