@@ -47,6 +47,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              {pathname.startsWith('/tools') && (
+                 <SidebarMenu className="ml-4">
+                    <SidebarMenuItem>
+                        <SidebarMenuButton asChild isActive={pathname === '/tools/video-maker'}>
+                            <Link href="/tools/video-maker">
+                                <Film />
+                                <span>Video Maker</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                 </SidebarMenu>
+              )}
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname.startsWith('/admin')}>
                   <Link href="/admin">
