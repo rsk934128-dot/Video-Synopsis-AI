@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Loader2, Sparkles, Upload, Video } from 'lucide-react';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
@@ -89,7 +90,7 @@ export function SlideVideoMaker() {
                 <div className="mt-4 grid grid-cols-3 gap-2">
                   {images.map((src, index) => (
                     <div key={index} className="relative aspect-square">
-                      <Image src={src} alt={`Uploaded image ${index + 1}`} layout="fill" objectFit="cover" className="rounded-md" />
+                      <Image src={src} alt={`Uploaded image ${index + 1}`} fill objectFit="cover" className="rounded-md" />
                     </div>
                   ))}
                 </div>
@@ -183,7 +184,7 @@ export function SlideVideoMaker() {
                               <Image
                                 src={images[index % images.length]}
                                 alt={`Background for slide ${index + 1}`}
-                                layout="fill"
+                                fill
                                 objectFit="cover"
                                 className="brightness-50"
                               />
