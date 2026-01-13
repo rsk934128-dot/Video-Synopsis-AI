@@ -10,6 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const SummarizeYouTubeVideoInputSchema = z.object({
   youtubeVideoLink: z.string().describe('The link to the YouTube video to summarize.'),
@@ -47,6 +48,7 @@ const prompt = ai.definePrompt({
   name: 'summarizeYouTubeVideoPrompt',
   input: {schema: SummarizeYouTubeVideoInputSchema},
   output: {schema: SummarizeYouTubeVideoOutputSchema},
+  model: googleAI.model('gemini-2.5-flash'),
   prompt: `You are an expert at analyzing and summarizing YouTube videos. Your goal is to provide a concise summary, identify the key topics as chapters with timestamps, and generate a list of frequently asked questions (FAQs) based on the video's content.
 
   Video Link: {{{youtubeVideoLink}}}
