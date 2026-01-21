@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const SlideSchema = z.object({
   title: z.string().describe('The title of the slide.'),
@@ -20,7 +21,7 @@ const SlideSchema = z.object({
 const GenerateSlideVideoScriptInputSchema = z.object({
   topic: z.string().describe('The topic for the video script (e.g., "Guide to growing rice").'),
   durationInSeconds: z.number().describe('The desired total duration of the video in seconds (e.g., 60).'),
-  audience: z.string().describe('The target audience for the video (e.g., "farmers", "students").'),
+  audience: z.string().describe('The target audience for the video (e.g., "students", "farmers").'),
 });
 export type GenerateSlideVideoScriptInput = z.infer<typeof GenerateSlideVideoScriptInputSchema>;
 
@@ -39,6 +40,7 @@ const prompt = ai.definePrompt({
     name: 'generateSlideVideoScriptPrompt',
     input: { schema: GenerateSlideVideoScriptInputSchema },
     output: { schema: GenerateSlideVideoScriptOutputSchema },
+    model: googleAI.model('gemini-2.5-flash'),
     prompt: `You are an expert scriptwriter for short, engaging videos. Create a video script based on the provided topic, duration, and target audience.
 
 Topic: {{{topic}}}
