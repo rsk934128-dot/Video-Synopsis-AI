@@ -52,10 +52,14 @@ export function SlideVideoMaker() {
       setScript(result);
     } catch (error: any) {
       console.error('Error generating script:', error);
+      let description = 'Failed to generate the script. Please try again.';
+      if (error.message && error.message.includes('429')) {
+        description = 'API rate limit exceeded. Please check your plan and billing details, then try again later.';
+      }
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to generate the script. Please try again.',
+        description: description,
       });
     } finally {
       setIsLoading(false);
