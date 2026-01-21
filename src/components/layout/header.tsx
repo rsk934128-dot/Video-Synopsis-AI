@@ -8,7 +8,7 @@ export function Header() {
   const pathname = usePathname();
 
   const getTitle = () => {
-    if (pathname === '/') return '';
+    if (pathname === '/summarizer') return 'Summarizer';
     if (pathname.startsWith('/tools')) return 'Tools';
     if (pathname.startsWith('/admin')) return 'Admin Panel';
     return 'Video Synopsis AI';

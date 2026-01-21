@@ -22,18 +22,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen">
         <Sidebar>
           <SidebarHeader>
-            <div className="inline-flex items-center gap-2">
+            <Link href="/" className="inline-flex items-center gap-2">
               <BotMessageSquare className="h-6 w-6 text-primary" />
               <span className="font-headline text-lg font-semibold">
                 Video Synopsis AI
               </span>
-            </div>
+            </Link>
           </SidebarHeader>
           <SidebarContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === '/'}>
-                  <Link href="/">
+                <SidebarMenuButton asChild isActive={pathname === '/summarizer'}>
+                  <Link href="/summarizer">
                     <Sparkles />
                     <span>Summarizer</span>
                   </Link>
