@@ -1,10 +1,43 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BotMessageSquare, BrainCircuit, ListTree, Film, Sparkles, Youtube } from 'lucide-react';
 import Image from 'next/image';
+import { cn } from '@/lib/utils';
+
+const banners = [
+  {
+    src: 'https://images.unsplash.com/photo-1696258686454-332924f18b3e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxhJTIwYWJzdHJhY3QlMjBpbWFnZSUyMG9mJTIwYSUyMGJyYWluJTIwbGlnaHRpbmclMjB1cHxlbnwwfHx8fDE3MTc2MTE2NTZ8MA&ixlib=rb-4.0.3&q=80&w=1080',
+    alt: 'Abstract image of a brain lighting up',
+    'data-ai-hint': 'abstract brain technology',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxkYXRhJTIwYW5hbHlzaXN8ZW58MHx8fHwxNzE4NzMxNTA5fDA&ixlib=rb-4.0.3&q=80&w=1080',
+    alt: 'Graphs and charts on a screen',
+    'data-ai-hint': 'data analysis charts',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1591696205602-2f950c417cb9?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx5b3V0dWJlfGVufDB8fHx8MTcxODczMTU0NHww&ixlib=rb-4.0.3&q=80&w=1080',
+    alt: 'YouTube logo on a phone screen',
+    'data-ai-hint': 'youtube logo mobile',
+  },
+];
+
 
 export default function LandingPage() {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setCurrentIndex((prevIndex) => (prevIndex + 1) % banners.length);
+    }, 5000); // Change image every 5 seconds
+    return () => clearTimeout(timer);
+  }, [currentIndex]);
+
+
   const features = [
     {
       icon: <Youtube className="h-8 w-8 text-primary" />,
@@ -65,14 +98,23 @@ export default function LandingPage() {
                   </Button>
                 </div>
               </div>
-               <Image
-                src="https://images.unsplash.com/photo-1696258686454-332924f18b3e?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxhJTIwYWJzdHJhY3QlMjBpbWFnZSUyMG9mJTIwYSUyMGJyYWluJTIwbGlnaHRpbmclMjB1cHxlbnwwfHx8fDE3MTc2MTE2NTZ8MA&ixlib=rb-4.0.3&q=80&w=1080"
-                width="600"
-                height="400"
-                alt="Hero"
-                className="mx-auto aspect-video overflow-hidden rounded-xl object-cover sm:w-full lg:order-last"
-                data-ai-hint="abstract brain technology"
-              />
+               <div className="relative mx-auto aspect-video overflow-hidden rounded-xl sm:w-full lg:order-last">
+                {banners.map((banner, index) => (
+                  <Image
+                    key={index}
+                    src={banner.src}
+                    width="600"
+                    height="400"
+                    alt={banner.alt}
+                    className={cn(
+                      'absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ease-in-out',
+                      index === currentIndex ? 'opacity-100' : 'opacity-0'
+                    )}
+                    data-ai-hint={banner['data-ai-hint']}
+                    priority={index === 0}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </section>
