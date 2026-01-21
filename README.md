@@ -13,16 +13,28 @@ Our application is packed with features to help you learn faster and create cont
 - **Interactive AI Chat:** Ask questions about the video content and get instant answers from our AI assistant.
 - **Downloadable Content:** Download the summary, key topics, and FAQs as a Markdown file.
 
+<p align="center">
+  <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80" alt="AI Video Summarizer in action, showing charts and data analysis" width="600">
+</p>
+
 ### 🎨 AI Content Creation Tools
 
 - **AI Image Generator:** Describe a theme or concept, and let our AI create a unique image for you.
 - **AI Slide Video Maker:** Provide a topic, and our AI will generate a complete slide-by-slide script for a short video, including titles, text, and estimated duration for each slide. You can even upload your own images to use as backgrounds for the slides.
+
+<p align="center">
+  <img src="https://images.unsplash.com/photo-1694932992928-0feb71034458?w=800&q=80" alt="AI creating abstract art, representing content creation" width="600">
+</p>
 
 ### 🖥️ Modern User Interface
 
 - **Intuitive Design:** A clean, modern, and easy-to-navigate interface.
 - **Light & Dark Mode:** Switch between light and dark themes to suit your preference.
 - **Responsive:** Fully responsive design for a seamless experience on both desktop and mobile devices.
+
+<p align="center">
+  <img src="https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=800&q=80" alt="A clean and modern user interface design on a laptop" width="600">
+</p>
 
 ## 🚀 Getting Started
 
